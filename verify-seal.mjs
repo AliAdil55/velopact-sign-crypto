@@ -71,10 +71,12 @@ if (events.length > 0) {
 const sealSig = record.seal || payload?.seal || record.sealSignature || null
 const sealKid = record.sealKid || payload?.sealKid || payload?.seal_kid || null
 const keyEntry = (keysJson.keys || []).find((k) => k.kid === sealKid)
+const publicJwk = keyEntry?.publicJwk ?? keyEntry?.jwk ?? null
+const recordBound = hashMatch && Boolean(chainHead) && (events.length === 0 || chainOk)
 let sealOk = false
-if (sealSig && keyEntry?.publicJwk) {
+if (sealSig && publicJwk && recordBound) {
   sealOk = await verifySeal(
-    keyEntry.publicJwk,
+    publicJwk,
     {
       roomId: payload.roomId || payload.id,
       finalSha256: finalSha,

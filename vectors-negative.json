@@ -1,0 +1,101 @@
+{
+  "description": "Negative forgery test vectors for verify.html and offline verifiers (W100a / N15). Every vector must be rejected (never VERIFIED OFFLINE).",
+  "pdfBase64": "JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0NvdW50IDEvS2lkc1szIDAgUl0+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA2MTIgNzkyXT4+CmVuZG9iagp0cmFpbGVyCjw8L1Jvb3QgMSAwIFI+PgolJUVPRgo=",
+  "keys": {
+    "keys": [
+      {
+        "kid": "2026-12-a",
+        "alg": "Ed25519",
+        "use": "sig",
+        "createdAt": "2026-12-10T09:24:47.006Z",
+        "publicJwk": {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "9HckxA5zc4_YQO72NKHmaEyhFhPNZDgOMSQbtu2mEqE"
+        }
+      }
+    ],
+    "current": "2026-12-a"
+  },
+  "cases": [
+    {
+      "id": "no-seal",
+      "description": "Self-made archive with matching PDF hash and valid event chain, but no Ed25519 seal and no key.",
+      "provideKeys": false,
+      "archive": {
+        "docSha256": "e0f23676e664f6c099e442958be0304f1cf6f3c8c02041f87ff55a3015007655",
+        "events": [
+          {
+            "seq": 1,
+            "type": "room_created",
+            "actor": "sender",
+            "at": 1765360000000,
+            "data": "{}",
+            "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "hash": "4d3d3ff5f43a512a571c89c2e820f2c1f74f98718e76e6765f17c1d4c9a279db"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bad-seal",
+      "description": "Archive with random 64-byte Ed25519 signature against real publicJwk.",
+      "provideKeys": true,
+      "archive": {
+        "docSha256": "e0f23676e664f6c099e442958be0304f1cf6f3c8c02041f87ff55a3015007655",
+        "events": [
+          {
+            "seq": 1,
+            "type": "room_created",
+            "actor": "sender",
+            "at": 1765360000000,
+            "data": "{}",
+            "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "hash": "4d3d3ff5f43a512a571c89c2e820f2c1f74f98718e76e6765f17c1d4c9a279db"
+          }
+        ],
+        "seal": {
+          "kid": "2026-12-a",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "record": {
+            "roomId": "aaaaaaaaaaaaaaaaaaaaaa",
+            "finalSha256": "e0f23676e664f6c099e442958be0304f1cf6f3c8c02041f87ff55a3015007655",
+            "completedAt": 1765360200000,
+            "signerCount": 1,
+            "chainHead": "4d3d3ff5f43a512a571c89c2e820f2c1f74f98718e76e6765f17c1d4c9a279db"
+          }
+        }
+      }
+    },
+    {
+      "id": "seal-other-doc",
+      "description": "Seal record bound to a different document SHA-256 hash than the PDF being checked.",
+      "provideKeys": true,
+      "archive": {
+        "docSha256": "e0f23676e664f6c099e442958be0304f1cf6f3c8c02041f87ff55a3015007655",
+        "events": [
+          {
+            "seq": 1,
+            "type": "room_created",
+            "actor": "sender",
+            "at": 1765360000000,
+            "data": "{}",
+            "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "hash": "4d3d3ff5f43a512a571c89c2e820f2c1f74f98718e76e6765f17c1d4c9a279db"
+          }
+        ],
+        "seal": {
+          "kid": "2026-12-a",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "record": {
+            "roomId": "aaaaaaaaaaaaaaaaaaaaaa",
+            "finalSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "completedAt": 1765360200000,
+            "signerCount": 1,
+            "chainHead": "4d3d3ff5f43a512a571c89c2e820f2c1f74f98718e76e6765f17c1d4c9a279db"
+          }
+        }
+      }
+    }
+  ]
+}

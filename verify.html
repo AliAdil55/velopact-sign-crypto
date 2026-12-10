@@ -5,25 +5,33 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Velopact Offline Verifier</title>
   <style>
-    body{font-family:system-ui,-apple-system,sans-serif;max-width:740px;margin:32px auto;padding:0 16px;background:#fafaf9;color:#0a0a0b;line-height:1.55}
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;background:#fafaf9;color:#0a0a0b;line-height:1.55}
     .card{background:#fff;border:1px solid #e5e5e5;border-radius:14px;padding:20px;margin-top:16px}
     label{display:block;font-weight:600;margin-top:12px}
-    input[type="file"],textarea{width:100%;margin-top:6px;font-family:ui-monospace,monospace;font-size:13px}
+    input[type="file"],textarea{width:100%;margin-top:6px;font-family:ui-monospace,monospace;font-size:13px;box-sizing:border-box}
     button{margin-top:16px;background:#0a0a0b;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer}
     pre{background:#f5f5f4;padding:12px;border-radius:10px;overflow-x:auto;font-size:12.5px}
-    .ok{color:#059669;font-weight:700}.err{color:#dc2626;font-weight:700}
+    .verdict{padding:12px 14px;border-radius:10px;font-weight:700;margin:0 0 12px 0}
+    .ok{background:#ecfdf5;color:#059669;border:1px solid #a7f3d0}
+    .warn{background:#f5f5f4;color:#404040;border:1px solid #d4d4d4}
+    .err{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+    .checks{list-style:none;padding:0;margin:12px 0;font-family:ui-monospace,monospace;font-size:13px}
+    .checks li{padding:4px 0}
+    .pass{color:#059669;font-weight:700}
+    .fail{color:#dc2626;font-weight:700}
+    .note{font-size:13px;color:#525252;margin-top:8px}
   </style>
 </head>
 <body>
   <h1>Velopact Offline Seal &amp; Chain Verifier</h1>
-  <p>Runs 100% locally in your browser with zero network requests. Drop a signed PDF and its exported <code>archive.json</code> (plus optional <code>velopact-seal.json</code>) to verify SHA-256 hash, event chain, and Ed25519 completion seal without velopact.com.</p>
+  <p>Runs 100% locally in your browser with zero network requests. Drop a signed PDF, its exported <code>archive.json</code>, and the published <code>velopact-seal.json</code> public key file to verify SHA-256 hash, audit event chain, seal record binding, and Ed25519 completion seal without contacting velopact.com.</p>
   <div class="card">
     <label for="pdf">1. Signed PDF file</label>
     <input id="pdf" type="file" accept="application/pdf,.pdf" />
     <label for="archive">2. Room archive.json (contains events and seal)</label>
     <input id="archive" type="file" accept="application/json,.json" />
-    <label for="keys">3. Public seal keys JSON (optional, defaults to local velopact-seal.json)</label>
-    <textarea id="keys" rows="5" placeholder='{"keys":[{"kid":"...","alg":"Ed25519","publicKey":"..."}]}'></textarea>
+    <label for="keys">3. Public seal keys JSON (required: contents of /.well-known/velopact-seal.json)</label>
+    <textarea id="keys" rows="6" placeholder='{"keys":[{"kid":"2026-12-a","alg":"Ed25519","use":"sig","createdAt":"2026-12-10T09:24:47.006Z","publicJwk":{"kty":"OKP","crv":"Ed25519","x":"..."}}],"current":"2026-12-a"}'></textarea>
     <button id="run" type="button">Verify offline</button>
     <div id="out" style="margin-top:16px"></div>
   </div>
@@ -36,52 +44,228 @@
       const bin = atob(p + '='.repeat((4 - (p.length % 4)) % 4));
       return Uint8Array.from(bin, (c) => c.charCodeAt(0));
     };
-    const canon = (v) => {
-      if (v === null || typeof v !== 'object') return JSON.stringify(v);
-      if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-      return '{' + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
-    };
-    async function sha256Hex(buf) {
-      return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)));
+    async function sha256Bytes(buf) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
     }
+    async function sha256Hex(buf) {
+      return hex(await sha256Bytes(buf));
+    }
+
+    // Exact sealMessage() from sign-chain.ts (do not alter format).
+    const sealMessage = (r) =>
+      [
+        'velopact-seal-v1',
+        'room:' + r.roomId,
+        'doc:' + r.finalSha256,
+        'at:' + new Date(r.completedAt).toISOString(),
+        'signers:' + r.signerCount,
+        'chain:' + r.chainHead,
+      ].join('\n');
+
+    // RFC 7638 JWK thumbprint formatted with the same 60-bit 12-char alphabet as keyCheck() in sign-extras.ts.
+    async function keyCheck(publicJwk) {
+      if (!publicJwk || typeof publicJwk !== 'object') return null;
+      let canon = '';
+      if (publicJwk.kty === 'OKP' && publicJwk.crv === 'Ed25519' && typeof publicJwk.x === 'string') {
+        canon = '{"crv":"Ed25519","kty":"OKP","x":"' + publicJwk.x + '"}';
+      } else if (publicJwk.kty === 'EC' && publicJwk.crv === 'P-256' && typeof publicJwk.x === 'string' && typeof publicJwk.y === 'string') {
+        canon = '{"crv":"P-256","kty":"EC","x":"' + publicJwk.x + '","y":"' + publicJwk.y + '"}';
+      } else {
+        return null;
+      }
+      const h = await sha256Bytes(te.encode(canon));
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let bits = 0n;
+      for (let i = 0; i < 8; i++) bits = (bits << 8n) | BigInt(h[i]);
+      let out = '';
+      for (let i = 0; i < 12; i++) out += alphabet[Number((bits >> BigInt(59 - 5 * i)) & 31n)];
+      return out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8);
+    }
+
+    function resolveSealKeyJwk(keyDoc, sealKid) {
+      if (!keyDoc || !Array.isArray(keyDoc.keys)) return null;
+      const entry = keyDoc.keys.find((k) => k && k.kid === sealKid);
+      if (!entry) return null;
+      const jwk = entry.publicJwk ?? entry.jwk;
+      return jwk && typeof jwk === 'object' ? jwk : null;
+    }
+
+    function renderResult(out, opts) {
+      out.textContent = '';
+      const p = document.createElement('p');
+      p.className = 'verdict ' + opts.tone;
+      p.textContent = opts.verdict;
+      out.appendChild(p);
+
+      if (opts.checks && opts.checks.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'checks';
+        for (const c of opts.checks) {
+          const li = document.createElement('li');
+          const badge = document.createElement('span');
+          badge.className = c.ok ? 'pass' : 'fail';
+          badge.textContent = c.ok ? 'PASS' : 'FAIL';
+          li.appendChild(badge);
+          li.appendChild(document.createTextNode('  ' + c.label + (c.detail ? ' (' + c.detail + ')' : '')));
+          ul.appendChild(li);
+        }
+        out.appendChild(ul);
+      }
+
+      if (opts.kid || opts.fingerprint) {
+        const meta = document.createElement('p');
+        meta.className = 'note';
+        meta.textContent =
+          'Seal key kid: ' +
+          (opts.kid || 'none') +
+          (opts.fingerprint ? ' · Key fingerprint (keyCheck): ' + opts.fingerprint : '') +
+          '. Cross-check this fingerprint against a second independent source (for example github.com/AliAdil55/velopact-sign-crypto).';
+        out.appendChild(meta);
+      }
+
+      if (opts.details) {
+        const pre = document.createElement('pre');
+        pre.textContent = JSON.stringify(opts.details, null, 2);
+        out.appendChild(pre);
+      }
+    }
+
     document.getElementById('run').addEventListener('click', async () => {
       const out = document.getElementById('out');
-      out.innerHTML = '';
+      out.textContent = '';
       try {
         const pdfFile = document.getElementById('pdf').files[0];
         const archFile = document.getElementById('archive').files[0];
-        if (!pdfFile || !archFile) throw new Error('Select both the signed PDF and archive.json.');
+        if (!pdfFile || !archFile) {
+          renderResult(out, { tone: 'err', verdict: 'NOT VERIFIED. Select both the signed PDF and archive.json.' });
+          return;
+        }
+
         const pdfHash = await sha256Hex(await pdfFile.arrayBuffer());
         const arch = JSON.parse(await archFile.text());
-        const hashMatch = pdfHash === arch.docSha256;
+        const expectedDocSha = (arch.docSha256 || arch.manifest?.finalSha256 || '').toLowerCase();
+        const hashMatch = Boolean(expectedDocSha) && pdfHash === expectedDocSha;
+
+        const events = Array.isArray(arch.events) ? arch.events : [];
         let prev = GENESIS;
-        let chainOk = Array.isArray(arch.events) && arch.events.length > 0;
-        for (let i = 0; i < (arch.events || []).length; i++) {
-          const ev = arch.events[i];
-          const expected = await sha256Hex(te.encode(prev + '\n' + ev.seq + '\n' + ev.type + '\n' + ev.actor + '\n' + ev.at + '\n' + ev.data));
-          if (ev.seq !== i + 1 || ev.prevHash !== prev || ev.hash !== expected) { chainOk = false; break; }
+        let chainOk = events.length > 0;
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i];
+          const expected = await sha256Hex(
+            te.encode(prev + '\n' + ev.seq + '\n' + ev.type + '\n' + ev.actor + '\n' + ev.at + '\n' + ev.data),
+          );
+          if (ev.seq !== i + 1 || ev.prevHash !== prev || ev.hash !== expected) {
+            chainOk = false;
+            break;
+          }
           prev = ev.hash;
         }
-        let sealStatus = 'No public key provided (hash & chain checked).';
+        const chainHead = chainOk ? prev : '';
+
         const rawKeys = document.getElementById('keys').value.trim();
-        if (rawKeys && arch.seal && arch.seal.signature && arch.seal.kid && arch.seal.record) {
-          const keyDoc = JSON.parse(rawKeys);
-          const entry = (keyDoc.keys || []).find((k) => k.kid === arch.seal.kid);
-          if (!entry) throw new Error('Seal key kid not found in provided key JSON.');
-          const pub = await crypto.subtle.importKey('jwk', entry.jwk || entry, { name: 'Ed25519' }, false, ['verify']);
-          const r = arch.seal.record;
-          const msg = ['velopact-seal-v1', 'room:' + r.roomId, 'doc:' + r.finalSha256, 'at:' + new Date(r.completedAt).toISOString(), 'signers:' + r.signerCount, 'chain:' + r.chainHead].join('\n');
-          const valid = await crypto.subtle.verify({ name: 'Ed25519' }, pub, unb64u(arch.seal.signature), te.encode(msg));
-          sealStatus = valid ? 'PASS (Ed25519 signature verified)' : 'FAIL (invalid Ed25519 signature)';
+        const sealObj = arch.seal && typeof arch.seal === 'object' ? arch.seal : null;
+        const sealSig = sealObj?.signature || (typeof arch.seal === 'string' ? arch.seal : null);
+        const sealKid = sealObj?.kid || arch.sealKid || arch.manifest?.sealKid || null;
+        const sealRecord = sealObj?.record || arch.record || null;
+
+        if (!sealSig || !sealKid || !sealRecord || !rawKeys) {
+          renderResult(out, {
+            tone: 'warn',
+            verdict: 'NOT VERIFIED. Seal or seal key missing.',
+            checks: [
+              { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
+              { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
+              { label: 'Seal record bound to PDF hash and chain head', ok: false, detail: 'seal missing' },
+              { label: 'Ed25519 completion seal signature', ok: false, detail: rawKeys ? 'seal missing' : 'seal key missing' },
+            ],
+            kid: sealKid,
+            details: { pdfSha256: pdfHash, hashMatch, chainOk, eventsCount: events.length, sealKid, reason: 'Seal or seal key missing.' },
+          });
+          return;
         }
-        out.innerHTML =
-          '<p class="' + (hashMatch && chainOk ? 'ok' : 'err') + '">' +
-          (hashMatch && chainOk ? 'VERIFIED OFFLINE' : 'VERIFICATION FAILED') +
-          '</p><pre>' +
-          JSON.stringify({ pdfSha256: pdfHash, hashMatch, chainOk, eventsCount: (arch.events || []).length, sealStatus }, null, 2) +
-          '</pre>';
+
+        const keyDoc = JSON.parse(rawKeys);
+        const jwk = resolveSealKeyJwk(keyDoc, sealKid);
+        if (!jwk) {
+          renderResult(out, {
+            tone: 'warn',
+            verdict: 'NOT VERIFIED. Seal or seal key missing.',
+            checks: [
+              { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
+              { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
+              { label: 'Seal record bound to PDF hash and chain head', ok: false, detail: 'key not found' },
+              { label: 'Ed25519 completion seal signature', ok: false, detail: 'kid "' + sealKid + '" not found in key JSON' },
+            ],
+            kid: sealKid,
+            details: { pdfSha256: pdfHash, hashMatch, chainOk, sealKid, reason: 'Seal key kid not found in provided key JSON.' },
+          });
+          return;
+        }
+
+        const fingerprint = await keyCheck(jwk);
+        const recordHashOk = typeof sealRecord.finalSha256 === 'string' && sealRecord.finalSha256.toLowerCase() === pdfHash;
+        const recordChainOk = Boolean(chainHead) && typeof sealRecord.chainHead === 'string' && sealRecord.chainHead === chainHead;
+        const recordBound = recordHashOk && recordChainOk;
+
+        let ed25519Supported = true;
+        let sigOk = false;
+        try {
+          const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'Ed25519' }, false, ['verify']);
+          const msg = sealMessage(sealRecord);
+          sigOk = await crypto.subtle.verify({ name: 'Ed25519' }, pub, unb64u(sealSig), te.encode(msg));
+        } catch (err) {
+          if (err && (err.name === 'NotSupportedError' || /not supported|unrecognized algorithm/i.test(String(err.message || '')))) {
+            ed25519Supported = false;
+          } else {
+            sigOk = false;
+          }
+        }
+
+        if (!ed25519Supported) {
+          renderResult(out, {
+            tone: 'warn',
+            verdict: 'NOT VERIFIED. This browser cannot check Ed25519.',
+            checks: [
+              { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
+              { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
+              { label: 'Seal record bound to PDF hash and chain head', ok: recordBound },
+              { label: 'Ed25519 completion seal signature', ok: false, detail: 'Ed25519 unsupported in this browser' },
+            ],
+            kid: sealKid,
+            fingerprint,
+            details: { pdfSha256: pdfHash, hashMatch, chainOk, recordBound, sigOk: false, sealKid, keyFingerprint: fingerprint },
+          });
+          return;
+        }
+
+        const allOk = hashMatch && chainOk && recordBound && sigOk;
+        renderResult(out, {
+          tone: allOk ? 'ok' : 'err',
+          verdict: allOk ? 'VERIFIED OFFLINE' : 'VERIFICATION FAILED',
+          checks: [
+            { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
+            { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
+            { label: 'Seal record bound to PDF hash and chain head', ok: recordBound },
+            { label: 'Ed25519 completion seal signature', ok: sigOk, detail: 'kid ' + sealKid },
+          ],
+          kid: sealKid,
+          fingerprint,
+          details: {
+            pdfSha256: pdfHash,
+            hashMatch,
+            chainOk,
+            recordBound,
+            sigOk,
+            eventsCount: events.length,
+            sealKid,
+            keyFingerprint: fingerprint,
+          },
+        });
       } catch (e) {
-        out.innerHTML = '<p class="err">' + String(e && e.message ? e.message : e) + '</p>';
+        renderResult(out, {
+          tone: 'err',
+          verdict: 'VERIFICATION FAILED: ' + String(e && e.message ? e.message : e),
+        });
       }
     });
   </script>

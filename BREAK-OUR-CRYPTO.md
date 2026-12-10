@@ -15,6 +15,11 @@ Velopact encrypts PDFs and room metadata inside the sender's browser before uplo
 3. **Audit log or event chain forgery** (altering, reordering, or dropping an event while still passing `verifyChain()` or `verify-audit.mjs`).
 4. **Offline verifier bypass** (making `verify.html` or `verify-seal.mjs` report PASS on a modified PDF or mismatched hash/signature).
 
+## Accepted Findings
+| Date | Finding | Affected | Fixed in | Reporter |
+|---|---|---|---|---|
+| 2026-12-10 | Offline verifier `verify.html` reported `VERIFIED OFFLINE` without checking the Ed25519 completion seal or binding `record.finalSha256`/`chainHead`, and read `entry.jwk` instead of `entry.publicJwk`; `@velopact/sign@1.0.0` and `velopact-mcp@2.0.0` also read `key.jwk` instead of `key.publicJwk` and returned `sealValid=false` for genuine sealed documents. | `verify.html` (pre-W100a), `@velopact/sign@1.0.0`, `velopact-mcp@2.0.0` | `verify.html` (W100a), `@velopact/sign@1.0.1`, `velopact-mcp@2.0.1` | Independent audit (Audit 2.0) |
+
 ## Deterministic Test Room (Known Key for Experiments)
 Run `npm test` in this directory to verify all reference vectors in `vectors.json`. Example open test room parameters for local experiments:
 - `roomId`: `aaaaaaaaaaaaaaaaaaaaaa`
