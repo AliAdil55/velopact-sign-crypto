@@ -1,0 +1,54 @@
+{
+  "crypto": {
+    "roomId": "AAECAwQFBgcICQoLDA0ODw",
+    "roomKey": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "iv": "oKGio6Slpqeoqaqr",
+    "readToken": "n_zXGVe4dGzh7rSbCedDHtdvmSYGNxOXz5oj67DT61w",
+    "statusToken": "ZaZcbFxImx5LJwxe3i_meDB0WaxKXu-4nUX0RbsPZvE",
+    "readHash": "e955c020d013320b319557f0f6538aa251734fe0f886de0dd15cc7cef9769188",
+    "statusHash": "249f584b7b34f070e82454fc34a34e13eea6897cbc088b1a12bb3416347781fd",
+    "docCipher": "oKGio6SlpqeoqaqrBlveRNLzzIElvin2TYUU6Vja1wj4t-SNMwkXqyzj-kAOO1nd7q4",
+    "metaCipher": "oKGio6Slpqeoqaqr8seLxJIRAXgTxYKCibPaiP_fcKmBwutciHFcKVlFvQ"
+  },
+  "chain": {
+    "events": [
+      {
+        "seq": 1,
+        "type": "room_created",
+        "actor": "sender",
+        "at": 1765200000000,
+        "data": "{\"signers\":2}",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "a5de852f41c46433475a6cc49a745b46867790f0210d67fe4b66be3a0987d425"
+      },
+      {
+        "seq": 2,
+        "type": "document_uploaded",
+        "actor": "sender",
+        "at": 1765200001000,
+        "data": "{\"cipherSha256\":\"abababababababababababababababababababababababababababababababab\",\"size\":1234,\"version\":0}",
+        "prevHash": "a5de852f41c46433475a6cc49a745b46867790f0210d67fe4b66be3a0987d425",
+        "hash": "f13c4943b69fed75d8d0734204e510b247e36258f579b9dd0af8fa8616f139b9"
+      },
+      {
+        "seq": 3,
+        "type": "opened",
+        "actor": "sgnr0001",
+        "at": 1765200050000,
+        "data": "{\"country\":\"US\"}",
+        "prevHash": "f13c4943b69fed75d8d0734204e510b247e36258f579b9dd0af8fa8616f139b9",
+        "hash": "8be2bca56c9f52bfc78309ce7a503a1e2c49911cf8ee2ff4d4c2c3d5b527e39d"
+      },
+      {
+        "seq": 4,
+        "type": "signed",
+        "actor": "sgnr0001",
+        "at": 1765200090000,
+        "data": "{\"docSha256\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"version\":1}",
+        "prevHash": "8be2bca56c9f52bfc78309ce7a503a1e2c49911cf8ee2ff4d4c2c3d5b527e39d",
+        "hash": "8085f14aac361121a18d183199f8fb3a476c600a81ba8e259c9674bb5144332e"
+      }
+    ],
+    "head": "8085f14aac361121a18d183199f8fb3a476c600a81ba8e259c9674bb5144332e"
+  }
+}

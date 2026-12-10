@@ -1,0 +1,22 @@
+{
+  "name": "@velopact/sign-crypto",
+  "version": "1.7.0",
+  "description": "Standalone AES-256-GCM browser signing crypto, SHA-256 event hash chain, Ed25519 completion seal, and offline PDF seal verifier CLI.",
+  "homepage": "https://velopact.com/security/signing",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AliAdil55/velopact-sign-crypto.git"
+  },
+  "author": "Ali Adil <ali@velopact.com>",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "velopact-verify-seal": "verify-seal.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

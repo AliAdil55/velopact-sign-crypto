@@ -1,0 +1,16 @@
+{
+  "keys": [
+    {
+      "kid": "2026-12-a",
+      "alg": "Ed25519",
+      "use": "sig",
+      "createdAt": "2026-12-10T09:24:47.006Z",
+      "publicJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "9HckxA5zc4_YQO72NKHmaEyhFhPNZDgOMSQbtu2mEqE"
+      }
+    }
+  ],
+  "current": "2026-12-a"
+}
