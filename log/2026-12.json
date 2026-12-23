@@ -1,0 +1,327 @@
+{
+  "month": "2026-12",
+  "days": [
+    {
+      "day": "2026-12-09",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "0000000000000000000000000000000000000000000000000000000000000000",
+      "signature": "uURLle7Jw58_xVHYlaSSMbXEtcWzDqJwCAfiCrDQXc9fsid7u3r3EYE2tpXdA88c-5F16yK9VWJIxuRJaq9MCw",
+      "kid": "2026-12-a",
+      "closedAt": 1796933870582,
+      "anchor": {
+        "day": "2026-12-09",
+        "digest": "da8bc96f2d865d0dba8694bb9d65d6520e29309b104dee0de487fb4751d0ad05",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 979600,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1796944251776,
+        "confirmedAt": 1796944251776
+      }
+    },
+    {
+      "day": "2026-12-10",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "H0jyHY4BOSX7KW0amaczuTjhrQr-pGF8_y54XClMXhl2MYDSglCXoSFRrgOVLUe-0KH7kaPCy_Y6LdJcE6J-Dw",
+      "kid": "2026-12-a",
+      "closedAt": 1796947851463,
+      "anchor": {
+        "day": "2026-12-10",
+        "digest": "0cb631dad6b3e6efbb809a2f8ea96a42195bf894a5a6eaebca0d6a5864404f26",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 979626,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1796958651545,
+        "confirmedAt": 1796958651545
+      }
+    },
+    {
+      "day": "2026-12-11",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "DhSZp1Jnd7hwGGBeV7q_erdzIcNMTiNRulKWAgyTWYpc4fJy2vOb0RqKTPzIaUJsq5nn54zFfShxEk2plrBpBg",
+      "kid": "2026-12-a",
+      "closedAt": 1797034251823,
+      "anchor": {
+        "day": "2026-12-11",
+        "digest": "2f45c490460ac42bf23532489e7d0739a83f4fc67b4605398f3b656e57f6d08b",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 979741,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797045051885,
+        "confirmedAt": 1797045051885
+      }
+    },
+    {
+      "day": "2026-12-12",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "f_nL0hik9PP12dP75t3220P6-nIEejUL6ZdM8zfuCYoTIANDVnXo737A0cT80CFr3INDScJbdqFhFUoJWYB1Dg",
+      "kid": "2026-12-a",
+      "closedAt": 1797120651696,
+      "anchor": {
+        "day": "2026-12-12",
+        "digest": "5bd9d296c6ecafb6f3446d08b129a9e16348f4bc4d703863a1f30986d75cd365",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 979896,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797127851916,
+        "confirmedAt": 1797127851916
+      }
+    },
+    {
+      "day": "2026-12-13",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "lJEkE2XWza9qpMKH_K60vbcYonNYq3MozJO7wBsJJ_00b1r5PBFGQ5qvDTygG-kVSZq4guOalJ26_b9HS7czAg",
+      "kid": "2026-12-a",
+      "closedAt": 1797207051488,
+      "anchor": {
+        "day": "2026-12-13",
+        "digest": "f67ad60877aa7c693706a94934a873f629dfe290ab9fd68246b1f3ce84efa9bf",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980059,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797210651877,
+        "confirmedAt": 1797210651877
+      }
+    },
+    {
+      "day": "2026-12-14",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "x9cbK2FGNPLvIgUnyf2ncuJhmD0pFiMiigQ6Kmjs5u4_gKWeX6eX_Fbw_30F7yR-BbfFNDYAIaIm7LJUMhgzAw",
+      "kid": "2026-12-a",
+      "closedAt": 1797293451787,
+      "anchor": {
+        "day": "2026-12-14",
+        "digest": "8d0e50bc7929a1c1c40310bf9004b2f1f90f2ef4c43b006ec8eeffd857cda37e",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980206,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797300651820,
+        "confirmedAt": 1797300651820
+      }
+    },
+    {
+      "day": "2026-12-15",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "wBcrmjajMmwyHgbDG4qR2wJ7-IdUMROhdE7a7rbxPsYh8tfoJ9aly3h_noLVyZ6kx9Xxaku9i1Jggry6S9lfCQ",
+      "kid": "2026-12-a",
+      "closedAt": 1797379851546,
+      "anchor": {
+        "day": "2026-12-15",
+        "digest": "959458c6119d3897d3682c60cf2cc7062f4bd98f98b0ee270624ec554e12b57c",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980345,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797387052156,
+        "confirmedAt": 1797387052156
+      }
+    },
+    {
+      "day": "2026-12-16",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "00MfzXfMx9W7Q5Jj6h9cqQEvRa8JOm4U7iqrJ6eqBjyqzbLhP4BOmW3voh5gCRLvHJLS72vGO0hKnj2FLz50DQ",
+      "kid": "2026-12-a",
+      "closedAt": 1797465795002,
+      "anchor": {
+        "day": "2026-12-16",
+        "digest": "80d46add28afc2e223e4f521ba8f4147f35b920ad2be569a96ceb6978c4a2e09",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980485,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797469851854,
+        "confirmedAt": 1797469851854
+      }
+    },
+    {
+      "day": "2026-12-17",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "ItZm55fdeW8k2pNY7jRcjmEdp00bFvTlgHhxIAeVQIlqEV8wXPxQwsXC_Rcv3-i4f-0_S43EhsIN9WNJTKxaBw",
+      "kid": "2026-12-a",
+      "closedAt": 1797552651568,
+      "anchor": {
+        "day": "2026-12-17",
+        "digest": "3e0c36f23ad2da1bcf30414b77e282b34a5e0e00651ec18f125508411d027045",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980615,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797563451915,
+        "confirmedAt": 1797563451915
+      }
+    },
+    {
+      "day": "2026-12-18",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "coM2tpLkRbt9xyFt2v_9n29EvK7EVWRrSctHCwi7J8tKzrJCAsFEwxcSRgHiIcTKbjo4swfxqVrtcxQCAaBlCQ",
+      "kid": "2026-12-a",
+      "closedAt": 1797639051516,
+      "anchor": {
+        "day": "2026-12-18",
+        "digest": "6cc5f1ae122bc63286321fb4a8a7b9232b2fb2c8086ee692a8ea6e48a94371f5",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980731,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797649851877,
+        "confirmedAt": 1797649851877
+      }
+    },
+    {
+      "day": "2026-12-19",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "_O4NrdZZpvaDSiuz9jMiY5T7vjkMJvgX5bWTfRya2Htln-bZT6snql0LVDpZ55FGC8mzIGdY_vtqLbB1C8XYDg",
+      "kid": "2026-12-a",
+      "closedAt": 1797725451429,
+      "anchor": {
+        "day": "2026-12-19",
+        "digest": "3e31a4faa9929b5a77b82f017bb1178c5e432587704534c3aba2acc947ea4128",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980864,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797736252150,
+        "confirmedAt": 1797736252150
+      }
+    },
+    {
+      "day": "2026-12-20",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "2lqAlYCNI-UCcPRlT-ijsOUXAZj7A3Xw7nPNwdOokPSe7HoznEuQEki2agNdLTKm4bHUo_u17jKbR9_7_tZmDA",
+      "kid": "2026-12-a",
+      "closedAt": 1797811701718,
+      "anchor": {
+        "day": "2026-12-20",
+        "digest": "82c36f0f65ce5b50c1776c422b4f5e8ae3507bbe3d6f3d1e3351266db7e1c6e2",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 980999,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797819051843,
+        "confirmedAt": 1797819051843
+      }
+    },
+    {
+      "day": "2026-12-21",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "5kkx2KFog_mDnA-I5oscqQX0u9Snyd2DBEUu_zYlzjakeo72uHC4GE1L_-gz8h6jtukPUGfKxaoSZtOy9ZCjAA",
+      "kid": "2026-12-a",
+      "closedAt": 1797898251444,
+      "anchor": {
+        "day": "2026-12-21",
+        "digest": "0b8da6bd8d1d1c6e4ba5d59b2eebeb42af9e7af34866ada69e98534ab7ae0578",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 981116,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797901851863,
+        "confirmedAt": 1797901851863
+      }
+    },
+    {
+      "day": "2026-12-22",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "Xfz__d6jpFVrdgDXCW9GuWoEww-0v853N-uBHxWfT-nsjVgRIcTE2Bea25TyYnnNNQbiYxRupsvmYya3Z4nxCQ",
+      "kid": "2026-12-a",
+      "closedAt": 1797984651725,
+      "anchor": {
+        "day": "2026-12-22",
+        "digest": "f24d2d28cfc3316a3250d6b15b80a16534ee47e788297f3ea8842e299922e158",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 981250,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1797988252041,
+        "confirmedAt": 1797988252041
+      }
+    }
+  ]
+}
