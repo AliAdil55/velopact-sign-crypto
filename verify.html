@@ -7,6 +7,10 @@
   <style>
     body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;background:#fafaf9;color:#0a0a0b;line-height:1.55}
     .card{background:#fff;border:1px solid #e5e5e5;border-radius:14px;padding:20px;margin-top:16px}
+    .drop{border:2px dashed #d4d4d4;border-radius:12px;padding:16px;background:#fafaf9;text-align:center;transition:border-color .15s,background .15s}
+    .drop.over{border-color:#059669;background:#ecfdf5}
+    .drop p{margin:4px 0;font-size:13.5px;color:#525252}
+    .sep{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#71717a;font-weight:600}
     label{display:block;font-weight:600;margin-top:12px}
     input[type="file"],textarea{width:100%;margin-top:6px;font-family:ui-monospace,monospace;font-size:13px;box-sizing:border-box}
     button{margin-top:16px;background:#0a0a0b;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer}
@@ -19,24 +23,36 @@
     .checks li{padding:4px 0}
     .pass{color:#059669;font-weight:700}
     .fail{color:#dc2626;font-weight:700}
+    .info{color:#525252;font-weight:700}
     .note{font-size:13px;color:#525252;margin-top:8px}
+    .zip-status{font-size:13px;color:#065f46;font-weight:600;margin-top:8px}
   </style>
 </head>
 <body>
   <h1>Velopact Offline Seal &amp; Chain Verifier</h1>
-  <p>Runs 100% locally in your browser with zero network requests. Drop a signed PDF, its exported <code>archive.json</code>, and the published <code>velopact-seal.json</code> public key file to verify SHA-256 hash, audit event chain, seal record binding, and Ed25519 completion seal without contacting velopact.com.</p>
-  <div class="card">
+  <p>Runs 100% locally in your browser with zero network requests. Drop a complete Velopact archive ZIP — or load a signed PDF, <code>archive.json</code>, and <code>seal-keys.json</code> separately — to verify SHA-256 hash, audit event chain, seal record binding, and Ed25519 completion seal without contacting velopact.com.</p>
+  <div class="card" id="card">
+    <div class="drop" id="dropzone">
+      <label for="zip" style="margin-top:0">Drop archive .zip here (or choose a ZIP file)</label>
+      <p>Reads <code>signed.pdf</code>, <code>archive.json</code>, and <code>seal-keys.json</code> locally using your browser.</p>
+      <input id="zip" type="file" accept=".zip,application/zip" />
+      <div id="zipStatus" class="zip-status"></div>
+    </div>
+    <p class="sep">Or load files separately</p>
     <label for="pdf">1. Signed PDF file</label>
     <input id="pdf" type="file" accept="application/pdf,.pdf" />
     <label for="archive">2. Room archive.json (contains events and seal)</label>
     <input id="archive" type="file" accept="application/json,.json" />
     <label for="keys">3. Public seal keys JSON (required: contents of /.well-known/velopact-seal.json)</label>
     <textarea id="keys" rows="6" placeholder='{"keys":[{"kid":"2026-12-a","alg":"Ed25519","use":"sig","createdAt":"2026-12-10T09:24:47.006Z","publicJwk":{"kty":"OKP","crv":"Ed25519","x":"..."}}],"current":"2026-12-a"}'></textarea>
+    <label for="logProof">4. Public log proof log-proof.json (optional; auto-loaded from ZIP when present)</label>
+    <input id="logProof" type="file" accept="application/json,.json" />
     <button id="run" type="button">Verify offline</button>
     <div id="out" style="margin-top:16px"></div>
   </div>
   <script>
     const te = new TextEncoder();
+    const td = new TextDecoder();
     const GENESIS = '0'.repeat(64);
     const hex = (u8) => Array.from(u8).map((b) => b.toString(16).padStart(2, '0')).join('');
     const unb64u = (s) => {
@@ -51,6 +67,66 @@
       return hex(await sha256Bytes(buf));
     }
 
+    // Minimal zero-dependency PKZIP reader supporting Store (0) and Deflate (8 via DecompressionStream).
+    async function inflateRaw(bytes) {
+      if (typeof DecompressionStream !== 'function') {
+        throw new Error('This browser cannot decompress Deflate ZIP entries (DecompressionStream missing). Unzip the archive first and load the 3 files separately.');
+      }
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const reader = ds.readable.getReader();
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        total += value.byteLength;
+      }
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+      return out;
+    }
+
+    async function unzipEntries(buf) {
+      const u8 = new Uint8Array(buf);
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('Not a valid ZIP archive (end of central directory missing).');
+      const cdCount = dv.getUint16(eocd + 10, true);
+      let pos = dv.getUint32(eocd + 16, true);
+      const map = new Map();
+      for (let idx = 0; idx < cdCount; idx++) {
+        if (dv.getUint32(pos, true) !== 0x02014b50) throw new Error('Corrupt ZIP central directory.');
+        const method = dv.getUint16(pos + 10, true);
+        const compSize = dv.getUint32(pos + 20, true);
+        const nameLen = dv.getUint16(pos + 28, true);
+        const extraLen = dv.getUint16(pos + 30, true);
+        const commentLen = dv.getUint16(pos + 32, true);
+        const localOff = dv.getUint32(pos + 42, true);
+        const name = td.decode(u8.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+        if (name.endsWith('/')) continue;
+        if (dv.getUint32(localOff, true) !== 0x04034b50) throw new Error('Corrupt ZIP local header for ' + name);
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const raw = u8.subarray(dataStart, dataStart + compSize);
+        let content;
+        if (method === 0) content = new Uint8Array(raw);
+        else if (method === 8) content = await inflateRaw(raw);
+        else throw new Error('Unsupported ZIP compression method ' + method + ' for ' + name);
+        map.set(name, content);
+      }
+      return map;
+    }
+
     // Exact sealMessage() from sign-chain.ts (do not alter format).
     const sealMessage = (r) =>
       [
@@ -61,6 +137,48 @@
         'signers:' + r.signerCount,
         'chain:' + r.chainHead,
       ].join('\n');
+
+    // RFC 6962 public transparency log primitives matching sign-extras.ts and shared/seal-log.ts.
+    const hexToBytes = (h) => {
+      const c = String(h || '').trim().toLowerCase();
+      if (c.length % 2 !== 0 || !/^[0-9a-f]*$/.test(c)) throw new Error('Invalid hex in log proof');
+      const out = new Uint8Array(c.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(c.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    };
+    const catBytes = (...parts) => {
+      const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+      let at = 0;
+      for (const p of parts) { out.set(p, at); at += p.length; }
+      return out;
+    };
+    const logLeafBytes = (sealMsg, sealSig) => te.encode('velopact-log-v1\n' + sealMsg + '\nseal:' + sealSig);
+    const logDayMessage = (d) =>
+      ['velopact-log-day-v1', 'day:' + d.day, 'count:' + d.count, 'root:' + d.root, 'prev:' + d.prevRoot].join('\n');
+    async function verifyMerkleInclusion(leaf, index, size, proofHexList, rootHex) {
+      if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size) return false;
+      let fn = index;
+      let sn = size - 1;
+      let r = await sha256Bytes(catBytes(Uint8Array.of(0), leaf));
+      for (const pHex of proofHexList) {
+        if (sn === 0) return false;
+        const p = hexToBytes(pHex);
+        if (fn % 2 === 1 || fn === sn) {
+          r = await sha256Bytes(catBytes(Uint8Array.of(1), p, r));
+          if (fn % 2 === 0) {
+            while (fn % 2 === 0 && fn !== 0) {
+              fn = Math.floor(fn / 2);
+              sn = Math.floor(sn / 2);
+            }
+          }
+        } else {
+          r = await sha256Bytes(catBytes(Uint8Array.of(1), r, p));
+        }
+        fn = Math.floor(fn / 2);
+        sn = Math.floor(sn / 2);
+      }
+      return sn === 0 && hex(r) === String(rootHex || '').toLowerCase();
+    }
 
     // RFC 7638 JWK thumbprint formatted with the same 60-bit 12-char alphabet as keyCheck() in sign-extras.ts.
     async function keyCheck(publicJwk) {
@@ -83,11 +201,18 @@
     }
 
     function resolveSealKeyJwk(keyDoc, sealKid) {
-      if (!keyDoc || !Array.isArray(keyDoc.keys)) return null;
-      const entry = keyDoc.keys.find((k) => k && k.kid === sealKid);
-      if (!entry) return null;
-      const jwk = entry.publicJwk ?? entry.jwk;
-      return jwk && typeof jwk === 'object' ? jwk : null;
+      if (!keyDoc || typeof keyDoc !== 'object') return null;
+      if (Array.isArray(keyDoc.keys)) {
+        const entry = keyDoc.keys.find((k) => k && k.kid === sealKid);
+        if (!entry) return null;
+        const jwk = entry.publicJwk ?? entry.jwk;
+        return jwk && typeof jwk === 'object' ? jwk : null;
+      }
+      if (keyDoc.kid === sealKid) {
+        const jwk = keyDoc.publicJwk ?? keyDoc.jwk;
+        return jwk && typeof jwk === 'object' ? jwk : null;
+      }
+      return null;
     }
 
     function renderResult(out, opts) {
@@ -103,13 +228,25 @@
         for (const c of opts.checks) {
           const li = document.createElement('li');
           const badge = document.createElement('span');
-          badge.className = c.ok ? 'pass' : 'fail';
-          badge.textContent = c.ok ? 'PASS' : 'FAIL';
+          if (c.neutral) {
+            badge.className = 'info';
+            badge.textContent = 'INFO';
+          } else {
+            badge.className = c.ok ? 'pass' : 'fail';
+            badge.textContent = c.ok ? 'PASS' : 'FAIL';
+          }
           li.appendChild(badge);
           li.appendChild(document.createTextNode('  ' + c.label + (c.detail ? ' (' + c.detail + ')' : '')));
           ul.appendChild(li);
         }
         out.appendChild(ul);
+      }
+
+      if (opts.keysFromArchive) {
+        const warn = document.createElement('p');
+        warn.className = 'note';
+        warn.textContent = 'These keys came with the archive. Compare the fingerprint with velopact.com or the public log.';
+        out.appendChild(warn);
       }
 
       if (opts.kid || opts.fingerprint) {
@@ -130,20 +267,94 @@
       }
     }
 
-    document.getElementById('run').addEventListener('click', async () => {
+    let zipState = null; // { pdfBytes, archiveText, keysFromArchive, fileName }
+
+    async function loadZipFile(file) {
+      const statusEl = document.getElementById('zipStatus');
+      const out = document.getElementById('out');
+      statusEl.textContent = '';
+      try {
+        const entries = await unzipEntries(await file.arrayBuffer());
+        const findEntry = (names, ext) => {
+          for (const n of names) {
+            if (entries.has(n)) return entries.get(n);
+            for (const [k, v] of entries.entries()) {
+              const base = k.split('/').pop();
+              if (base === n) return v;
+            }
+          }
+          if (ext) {
+            for (const [k, v] of entries.entries()) {
+              if (k.toLowerCase().endsWith(ext)) return v;
+            }
+          }
+          return null;
+        };
+        const pdfBytes = findEntry(['signed.pdf'], '.pdf');
+        const archBytes = findEntry(['archive.json', 'record.json'], null);
+        const keysBytes = findEntry(['seal-keys.json', 'seal-key.json', 'velopact-seal.json'], null);
+        const logProofBytes = findEntry(['log-proof.json'], null);
+        if (!pdfBytes || !archBytes) {
+          zipState = null;
+          renderResult(out, {
+            tone: 'err',
+            verdict: 'NOT VERIFIED. ZIP archive must contain signed.pdf and archive.json.',
+          });
+          return;
+        }
+        let keysFromArchive = false;
+        if (keysBytes) {
+          document.getElementById('keys').value = td.decode(keysBytes);
+          keysFromArchive = true;
+        }
+        zipState = {
+          pdfBytes,
+          archiveText: td.decode(archBytes),
+          logProofText: logProofBytes ? td.decode(logProofBytes) : null,
+          keysFromArchive,
+          fileName: file.name,
+        };
+        statusEl.textContent = 'Loaded ' + file.name + ' (' + entries.size + ' files).';
+        await verifyLoaded();
+      } catch (e) {
+        zipState = null;
+        renderResult(out, {
+          tone: 'err',
+          verdict: 'VERIFICATION FAILED: ' + String(e && e.message ? e.message : e),
+        });
+      }
+    }
+
+    async function verifyLoaded() {
       const out = document.getElementById('out');
       out.textContent = '';
       try {
         const pdfFile = document.getElementById('pdf').files[0];
         const archFile = document.getElementById('archive').files[0];
-        if (!pdfFile || !archFile) {
-          renderResult(out, { tone: 'err', verdict: 'NOT VERIFIED. Select both the signed PDF and archive.json.' });
+        const logProofFile = document.getElementById('logProof') && document.getElementById('logProof').files[0];
+        let pdfBuf = null;
+        let archText = null;
+        let logProofText = null;
+        let keysFromArchive = false;
+
+        if (pdfFile && archFile) {
+          pdfBuf = await pdfFile.arrayBuffer();
+          archText = await archFile.text();
+          logProofText = logProofFile ? await logProofFile.text() : null;
+          keysFromArchive = Boolean(zipState && zipState.keysFromArchive);
+        } else if (zipState) {
+          pdfBuf = zipState.pdfBytes;
+          archText = zipState.archiveText;
+          logProofText = logProofFile ? await logProofFile.text() : (zipState.logProofText || null);
+          keysFromArchive = zipState.keysFromArchive;
+        } else {
+          renderResult(out, { tone: 'err', verdict: 'NOT VERIFIED. Drop an archive .zip or select both the signed PDF and archive.json.' });
           return;
         }
 
-        const pdfHash = await sha256Hex(await pdfFile.arrayBuffer());
-        const arch = JSON.parse(await archFile.text());
-        const expectedDocSha = (arch.docSha256 || arch.manifest?.finalSha256 || '').toLowerCase();
+        const pdfHash = await sha256Hex(pdfBuf);
+        const arch = JSON.parse(archText);
+        const expectedDocSha = (arch.docSha256 || arch.manifest?.finalSha256 || arch.record?.finalSha256 || '').toLowerCase();
         const hashMatch = Boolean(expectedDocSha) && pdfHash === expectedDocSha;
 
         const events = Array.isArray(arch.events) ? arch.events : [];
@@ -168,18 +379,36 @@
         const sealKid = sealObj?.kid || arch.sealKid || arch.manifest?.sealKid || null;
         const sealRecord = sealObj?.record || arch.record || null;
 
-        if (!sealSig || !sealKid || !sealRecord || !rawKeys) {
+        if (!sealSig || !sealKid || !sealRecord) {
+          renderResult(out, {
+            tone: 'warn',
+            verdict: 'NOT VERIFIED. This archive was made by an older tool and has no seal. Download it again from the room.',
+            checks: [
+              { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
+              { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
+              { label: 'Seal record bound to PDF hash and chain head', ok: false, detail: 'seal missing' },
+              { label: 'Ed25519 completion seal signature', ok: false, detail: 'seal missing' },
+            ],
+            kid: sealKid,
+            keysFromArchive,
+            details: { pdfSha256: pdfHash, hashMatch, chainOk, eventsCount: events.length, sealKid, reason: 'Archive has no completion seal.' },
+          });
+          return;
+        }
+
+        if (!rawKeys) {
           renderResult(out, {
             tone: 'warn',
             verdict: 'NOT VERIFIED. Seal or seal key missing.',
             checks: [
               { label: 'PDF SHA-256 hash matches archive', ok: hashMatch },
               { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
-              { label: 'Seal record bound to PDF hash and chain head', ok: false, detail: 'seal missing' },
-              { label: 'Ed25519 completion seal signature', ok: false, detail: rawKeys ? 'seal missing' : 'seal key missing' },
+              { label: 'Seal record bound to PDF hash and chain head', ok: false, detail: 'seal key missing' },
+              { label: 'Ed25519 completion seal signature', ok: false, detail: 'seal key missing' },
             ],
             kid: sealKid,
-            details: { pdfSha256: pdfHash, hashMatch, chainOk, eventsCount: events.length, sealKid, reason: 'Seal or seal key missing.' },
+            keysFromArchive,
+            details: { pdfSha256: pdfHash, hashMatch, chainOk, eventsCount: events.length, sealKid, reason: 'Seal key JSON is required.' },
           });
           return;
         }
@@ -197,6 +426,7 @@
               { label: 'Ed25519 completion seal signature', ok: false, detail: 'kid "' + sealKid + '" not found in key JSON' },
             ],
             kid: sealKid,
+            keysFromArchive,
             details: { pdfSha256: pdfHash, hashMatch, chainOk, sealKid, reason: 'Seal key kid not found in provided key JSON.' },
           });
           return;
@@ -233,12 +463,49 @@
             ],
             kid: sealKid,
             fingerprint,
+            keysFromArchive,
             details: { pdfSha256: pdfHash, hashMatch, chainOk, recordBound, sigOk: false, sealKid, keyFingerprint: fingerprint },
           });
           return;
         }
 
-        const allOk = hashMatch && chainOk && recordBound && sigOk;
+        let logCheck = { label: 'Log proof not included yet', ok: true, neutral: true };
+        let logProofOk = null;
+        let logProofDay = null;
+        if (logProofText) {
+          try {
+            const lp = JSON.parse(logProofText);
+            const lpCount = Number(lp.count ?? lp.size);
+            const merkleOk = await verifyMerkleInclusion(
+              logLeafBytes(sealMessage(sealRecord), sealSig),
+              Number(lp.index),
+              lpCount,
+              Array.isArray(lp.proof) ? lp.proof : [],
+              lp.root,
+            );
+            let daySigOk = true;
+            if (lp.signature && lp.kid) {
+              const dayJwk = resolveSealKeyJwk(keyDoc, lp.kid);
+              if (!dayJwk) {
+                daySigOk = false;
+              } else {
+                const dayPub = await crypto.subtle.importKey('jwk', dayJwk, { name: 'Ed25519' }, false, ['verify']);
+                const dayMsg = logDayMessage({ day: lp.day, count: lpCount, root: lp.root, prevRoot: lp.prevRoot });
+                daySigOk = await crypto.subtle.verify({ name: 'Ed25519' }, dayPub, unb64u(lp.signature), te.encode(dayMsg));
+              }
+            }
+            logProofOk = merkleOk && daySigOk;
+            logProofDay = lp.day || null;
+            logCheck = logProofOk
+              ? { label: 'Included in public log for ' + lp.day, ok: true }
+              : { label: 'Public log proof invalid', ok: false, detail: merkleOk ? 'day signature mismatch' : 'Merkle path mismatch' };
+          } catch (lpErr) {
+            logProofOk = false;
+            logCheck = { label: 'Public log proof invalid', ok: false, detail: String(lpErr && lpErr.message ? lpErr.message : lpErr) };
+          }
+        }
+
+        const allOk = hashMatch && chainOk && recordBound && sigOk && (logProofOk !== false);
         renderResult(out, {
           tone: allOk ? 'ok' : 'err',
           verdict: allOk ? 'VERIFIED OFFLINE' : 'VERIFICATION FAILED',
@@ -247,15 +514,19 @@
             { label: 'Audit event chain intact', ok: chainOk, detail: events.length + ' events' },
             { label: 'Seal record bound to PDF hash and chain head', ok: recordBound },
             { label: 'Ed25519 completion seal signature', ok: sigOk, detail: 'kid ' + sealKid },
+            logCheck,
           ],
           kid: sealKid,
           fingerprint,
+          keysFromArchive,
           details: {
             pdfSha256: pdfHash,
             hashMatch,
             chainOk,
             recordBound,
             sigOk,
+            logProofOk,
+            logProofDay,
             eventsCount: events.length,
             sealKid,
             keyFingerprint: fingerprint,
@@ -267,7 +538,28 @@
           verdict: 'VERIFICATION FAILED: ' + String(e && e.message ? e.message : e),
         });
       }
+    }
+
+    const zipInput = document.getElementById('zip');
+    const dropzone = document.getElementById('dropzone');
+    zipInput.addEventListener('change', (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (f) void loadZipFile(f);
     });
+    for (const evName of ['dragenter', 'dragover']) {
+      dropzone.addEventListener(evName, (ev) => { ev.preventDefault(); dropzone.classList.add('over'); });
+    }
+    for (const evName of ['dragleave', 'drop']) {
+      dropzone.addEventListener(evName, (ev) => { ev.preventDefault(); dropzone.classList.remove('over'); });
+    }
+    dropzone.addEventListener('drop', (ev) => {
+      const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) void loadZipFile(f);
+    });
+    document.getElementById('keys').addEventListener('input', () => {
+      if (zipState) zipState.keysFromArchive = false;
+    });
+    document.getElementById('run').addEventListener('click', () => { void verifyLoaded(); });
   </script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+name: Mirror Velopact Transparency Log
+
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-log
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout public mirror repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Verify live transparency log chain and Ed25519 signatures
+        run: |
+          if [ -f log/days.json ]; then
+            node verify-audit.mjs --log https://velopact.com --mirror log
+          else
+            node verify-audit.mjs --log https://velopact.com
+          fi
+
+      - name: Mirror closed days and OpenTimestamps proofs
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            (async () => {
+              const res = await fetch("https://velopact.com/api/log/v1/days?since=2026-01-01");
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const live = await res.json();
+              const dir = path.resolve("log");
+              fs.mkdirSync(dir, { recursive: true });
+              const daysPath = path.join(dir, "days.json");
+              let existing = [];
+              if (fs.existsSync(daysPath)) {
+                const prev = JSON.parse(fs.readFileSync(daysPath, "utf8"));
+                existing = Array.isArray(prev.days) ? prev.days : [];
+              }
+              const byDay = new Map(existing.map((d) => [d.day, d]));
+              for (const d of live.days || []) {
+                const old = byDay.get(d.day);
+                if (old && (old.root !== d.root || Number(old.count) !== Number(d.count) || old.prevRoot !== d.prevRoot)) {
+                  throw new Error("CRITICAL: Closed day diverged for " + d.day);
+                }
+                byDay.set(d.day, d);
+              }
+              const merged = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+              fs.writeFileSync(daysPath, JSON.stringify({ days: merged, latest: merged.at(-1)?.day ?? null }, null, 2) + "\n");
+              const byMonth = new Map();
+              for (const d of merged) {
+                const m = d.day.slice(0, 7);
+                if (!byMonth.has(m)) byMonth.set(m, []);
+                byMonth.get(m).push(d);
+              }
+              for (const [month, list] of byMonth.entries()) {
+                fs.writeFileSync(path.join(dir, month + ".json"), JSON.stringify({ month, days: list }, null, 2) + "\n");
+              }
+              for (const d of live.days || []) {
+                if (d.anchor && d.anchor.hasOts) {
+                  const otsRes = await fetch("https://velopact.com/api/log/v1/days/" + d.day + ".ots");
+                  if (otsRes.ok) {
+                    const otsBuf = Buffer.from(await otsRes.arrayBuffer());
+                    if (otsBuf.length > 32) {
+                      fs.writeFileSync(path.join(dir, d.day + ".ots"), otsBuf);
+                    }
+                  }
+                }
+              }
+              console.log("Mirrored " + merged.length + " days.");
+            })().catch((e) => { console.error(e); process.exit(1); });
+          '
+
+      - name: Commit and push mirror updates
+        run: |
+          git config user.name "velopact-log-mirror[bot]"
+          git config user.email "ali@velopact.com"
+          git add log/
+          if git diff --cached --quiet; then
+            echo "No new closed log days to commit."
+            exit 0
+          fi
+          LATEST=$(node -e 'const d = JSON.parse(require("node:fs").readFileSync("log/days.json","utf8")); console.log(d.latest || "update")')
+          git commit -m "log: mirror sealed day ${LATEST}"
+          git push origin HEAD

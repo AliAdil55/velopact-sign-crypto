@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velopact.com/schemas/archive-v2.schema.json",
+  "title": "Velopact Offline Signing Archive (archive.json v2)",
+  "description": "Self-contained verification archive manifest, SHA-256 hash, append-only audit event chain, and Ed25519 completion seal. Contains zero room keys, zero tokens, and zero #k= links.",
+  "type": "object",
+  "required": ["v", "docSha256", "events", "seal"],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "type": "integer",
+      "const": 2
+    },
+    "manifest": {
+      "type": "object",
+      "required": ["roomId", "status", "finalSha256", "chainHead", "eventsCount"],
+      "properties": {
+        "v": { "type": "integer", "enum": [1, 2] },
+        "format": { "type": "string", "const": "velopact-archive-v2" },
+        "roomId": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "finalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "completedAt": { "type": ["integer", "null"] },
+        "signerCount": { "type": "integer", "minimum": 1 },
+        "chainHead": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "chainValid": { "type": "boolean" },
+        "sealValid": { "type": ["boolean", "null"] },
+        "sealKid": { "type": ["string", "null"] },
+        "sealStatus": { "type": "string", "enum": ["sealed", "pending"] },
+        "eventsCount": { "type": "integer", "minimum": 0 },
+        "builtAt": { "type": "string" },
+        "verifyHtmlSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "size", "sha256"],
+            "properties": {
+              "name": { "type": "string" },
+              "size": { "type": "integer", "minimum": 0 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
+      }
+    },
+    "docSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["seq", "type", "actor", "at", "data", "prevHash", "hash"],
+        "properties": {
+          "seq": { "type": "integer", "minimum": 1 },
+          "type": { "type": "string" },
+          "actor": { "type": "string" },
+          "at": { "type": "integer" },
+          "data": { "type": "string" },
+          "prevHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "seal": {
+      "type": ["object", "null"],
+      "required": ["kid", "signature", "record"],
+      "additionalProperties": false,
+      "properties": {
+        "kid": { "type": "string", "minLength": 1 },
+        "signature": { "type": "string", "minLength": 1 },
+        "record": {
+          "type": "object",
+          "required": ["roomId", "finalSha256", "completedAt", "signerCount", "chainHead"],
+          "additionalProperties": false,
+          "properties": {
+            "roomId": { "type": "string", "minLength": 1 },
+            "finalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "completedAt": { "type": "integer" },
+            "signerCount": { "type": "integer", "minimum": 1 },
+            "chainHead": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      }
+    }
+  }
+}

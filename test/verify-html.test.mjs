@@ -131,6 +131,188 @@ describe('verify.html offline browser checks (W100a / N15)', () => {
       assert.match(pos.text, /VERIFIED OFFLINE/)
       assert.match(pos.text, /Key fingerprint \(keyCheck\): [A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/)
       assert.equal((pos.text.match(/\bPASS\b/g) || []).length, 4, `Expected 4 PASS lines, got:\n${pos.text}`)
+
+      // 3. W101 ZIP check: genuine v2 archive ZIP yields identical VERIFIED OFFLINE + key fingerprint + bundled-key note
+      const { buildOfflineArchiveBundle } = await import('../../../shared/archive-bundle.ts')
+      const verifyHtmlSource = readFileSync(path.join(root, 'verify.html'), 'utf8')
+      const bundle = await buildOfflineArchiveBundle({
+        roomId: record.roomId,
+        title: 'Genuine Contract',
+        status: 'completed',
+        pdfBytes: new Uint8Array(genuinePdf),
+        docSha256: genuineSha,
+        events: [ev1, ev2, ev3],
+        chainHead: ev3.hash,
+        chainValid: true,
+        completedAt: record.completedAt,
+        signerCount: 1,
+        seal: { kid: '2026-12-test', signature, record },
+        sealValid: true,
+        sealKeysJson: genuineKeys,
+        verifyHtml: verifyHtmlSource,
+      })
+      const zipPath = path.join(tmp, bundle.archiveFileName)
+      writeFileSync(zipPath, bundle.zipBytes)
+
+      // Fresh page load so #pdf/#archive inputs are empty and ONLY #zip is used
+      await page.goto('file://' + path.join(root, 'verify.html'))
+      await page.setInputFiles('#zip', zipPath)
+      await page.waitForSelector('#out .verdict', { timeout: 5000 })
+      const zipText = await page.innerText('#out')
+      assert.match(zipText, /VERIFIED OFFLINE/)
+      assert.match(zipText, /These keys came with the archive\. Compare the fingerprint with velopact\.com or the public log\./)
+      assert.equal((zipText.match(/\bPASS\b/g) || []).length, 4, `Expected 4 PASS lines from ZIP, got:\n${zipText}`)
+
+      // Fingerprint from ZIP must match fingerprint from 3 separate files
+      const fpSeparate = pos.text.match(/Key fingerprint \(keyCheck\): ([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})/)?.[1]
+      const fpZip = zipText.match(/Key fingerprint \(keyCheck\): ([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})/)?.[1]
+      assert.ok(fpSeparate && fpSeparate === fpZip, `Fingerprint mismatch: ${fpSeparate} vs ${fpZip}`)
+
+      if (process.env.W101_SCREENSHOT_OUT) {
+        await page.screenshot({ path: process.env.W101_SCREENSHOT_OUT, fullPage: true })
+      }
+
+      // 4. 1-byte tampered PDF inside ZIP MUST fail
+      const tamperedPdf = Buffer.from(genuinePdf)
+      tamperedPdf[tamperedPdf.length - 4] ^= 0x01
+      const tamperedBundle = await buildOfflineArchiveBundle({
+        roomId: record.roomId,
+        title: 'Tampered Contract',
+        status: 'completed',
+        pdfBytes: new Uint8Array(tamperedPdf),
+        docSha256: genuineSha,
+        events: [ev1, ev2, ev3],
+        chainHead: ev3.hash,
+        chainValid: true,
+        completedAt: record.completedAt,
+        signerCount: 1,
+        seal: { kid: '2026-12-test', signature, record },
+        sealValid: true,
+        sealKeysJson: genuineKeys,
+        verifyHtml: verifyHtmlSource,
+      })
+      const tamperedZipPath = path.join(tmp, 'tampered.zip')
+      writeFileSync(tamperedZipPath, tamperedBundle.zipBytes)
+      await page.goto('file://' + path.join(root, 'verify.html'))
+      await page.setInputFiles('#zip', tamperedZipPath)
+      await page.waitForSelector('#out .verdict', { timeout: 5000 })
+      const tamText = await page.innerText('#out')
+      assert.match(tamText, /VERIFICATION FAILED/)
+      assert.ok(!/VERIFIED OFFLINE/.test(tamText))
+
+      // 5. Legacy archive without seal shows clear explanation (W101 Step 7)
+      const legacyBundle = await buildOfflineArchiveBundle({
+        roomId: record.roomId,
+        title: 'Legacy Archive',
+        status: 'completed',
+        pdfBytes: new Uint8Array(genuinePdf),
+        docSha256: genuineSha,
+        events: [ev1, ev2, ev3],
+        chainHead: ev3.hash,
+        chainValid: true,
+        completedAt: record.completedAt,
+        signerCount: 1,
+        seal: null,
+        sealValid: null,
+        sealKeysJson: genuineKeys,
+        verifyHtml: verifyHtmlSource,
+      })
+      const legacyZipPath = path.join(tmp, 'legacy-no-seal.zip')
+      writeFileSync(legacyZipPath, legacyBundle.zipBytes)
+      await page.goto('file://' + path.join(root, 'verify.html'))
+      await page.setInputFiles('#zip', legacyZipPath)
+      await page.waitForSelector('#out .verdict', { timeout: 5000 })
+      const legacyText = await page.innerText('#out')
+      assert.match(
+        legacyText,
+        /NOT VERIFIED\. This archive was made by an older tool and has no seal\. Download it again from the room\./,
+      )
+
+      // 6. W102 log-proof.json inside ZIP: valid proof yields 5th PASS line; tampered proof fails
+      assert.match(zipText, /Log proof not included yet/)
+      const { logLeaf, merkleProof, merkleRoot } = await import('../../../src/sign/extras.ts')
+      const { sealMessage, signText } = await import('../sign-chain.ts')
+      const toHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('')
+      const msg1 = sealMessage(record)
+      const leaves = [
+        logLeaf(msg1, signature),
+        logLeaf('velopact-seal-v1\nroom:OTHERROOM1234567890123\ndoc:' + 'b'.repeat(64) + '\nat:2026-12-10T10:00:00.000Z\nsigners:1\nchain:' + 'c'.repeat(64), 'dummy-seal-2'),
+      ]
+      const dayRoot = toHex(await merkleRoot(leaves))
+      const dayProof = (await merkleProof(leaves, 0)).map(toHex)
+      const genesis = '0'.repeat(64)
+      const daySig = await signText(
+        privatePkcs8B64,
+        ['velopact-log-day-v1', 'day:2026-12-10', 'count:2', 'root:' + dayRoot, 'prev:' + genesis].join('\n'),
+      )
+      const validLogProof = {
+        v: 1,
+        day: '2026-12-10',
+        index: 0,
+        count: 2,
+        size: 2,
+        root: dayRoot,
+        prevRoot: genesis,
+        signature: daySig,
+        kid: '2026-12-test',
+        closedAt: 1796947800000,
+        proof: dayProof,
+      }
+      const bundleWithLog = await buildOfflineArchiveBundle({
+        roomId: record.roomId,
+        title: 'Logged Contract',
+        status: 'completed',
+        pdfBytes: new Uint8Array(genuinePdf),
+        docSha256: genuineSha,
+        events: [ev1, ev2, ev3],
+        chainHead: ev3.hash,
+        chainValid: true,
+        completedAt: record.completedAt,
+        signerCount: 1,
+        seal: { kid: '2026-12-test', signature, record },
+        sealValid: true,
+        sealKeysJson: genuineKeys,
+        verifyHtml: verifyHtmlSource,
+        extraFiles: [{ name: 'log-proof.json', data: new TextEncoder().encode(JSON.stringify(validLogProof)) }],
+      })
+      const loggedZipPath = path.join(tmp, 'with-log-proof.zip')
+      writeFileSync(loggedZipPath, bundleWithLog.zipBytes)
+      await page.goto('file://' + path.join(root, 'verify.html'))
+      await page.setInputFiles('#zip', loggedZipPath)
+      await page.waitForSelector('#out .verdict', { timeout: 5000 })
+      const loggedText = await page.innerText('#out')
+      assert.match(loggedText, /VERIFIED OFFLINE/)
+      assert.match(loggedText, /PASS\s+Included in public log for 2026-12-10/)
+      assert.equal((loggedText.match(/\bPASS\b/g) || []).length, 5, `Expected 5 PASS lines with log proof, got:\n${loggedText}`)
+
+      // Tampered log proof inside ZIP MUST fail
+      const badLogProof = { ...validLogProof, root: 'f'.repeat(64) }
+      const bundleBadLog = await buildOfflineArchiveBundle({
+        roomId: record.roomId,
+        title: 'Bad Log Contract',
+        status: 'completed',
+        pdfBytes: new Uint8Array(genuinePdf),
+        docSha256: genuineSha,
+        events: [ev1, ev2, ev3],
+        chainHead: ev3.hash,
+        chainValid: true,
+        completedAt: record.completedAt,
+        signerCount: 1,
+        seal: { kid: '2026-12-test', signature, record },
+        sealValid: true,
+        sealKeysJson: genuineKeys,
+        verifyHtml: verifyHtmlSource,
+        extraFiles: [{ name: 'log-proof.json', data: new TextEncoder().encode(JSON.stringify(badLogProof)) }],
+      })
+      const badLogZipPath = path.join(tmp, 'bad-log-proof.zip')
+      writeFileSync(badLogZipPath, bundleBadLog.zipBytes)
+      await page.goto('file://' + path.join(root, 'verify.html'))
+      await page.setInputFiles('#zip', badLogZipPath)
+      await page.waitForSelector('#out .verdict', { timeout: 5000 })
+      const badLogText = await page.innerText('#out')
+      assert.match(badLogText, /VERIFICATION FAILED/)
+      assert.match(badLogText, /FAIL\s+Public log proof invalid/)
+
       assert.equal(netRequests.length, 0, `verify.html must make 0 network requests, saw: ${netRequests.join(', ')}`)
     } finally {
       await browser.close()
