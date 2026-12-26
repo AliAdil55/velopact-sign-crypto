@@ -383,7 +383,31 @@
         "updatedAt": 1798168251849,
         "confirmedAt": 1798168251849
       }
+    },
+    {
+      "day": "2026-12-25",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "76vdG40sFuIPdEiISID0OlvfrM__GG28mVSyhKkZSnDtbEpbNAaeiILBUcNjJHyUau4yoRHjUjqSh7tU_IDuBA",
+      "kid": "2026-12-a",
+      "closedAt": 1798243244838,
+      "signedAt": "2026-12-26T00:00:44.838Z",
+      "anchor": {
+        "day": "2026-12-25",
+        "digest": "4221b94179e7f2d45d28afbda37b81769bc5d9ffd8dfa41c26786b634f4df1c1",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 981616,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://finney.calendar.eternitywall.com"
+        ],
+        "updatedAt": 1798247452912,
+        "confirmedAt": 1798247452912
+      }
     }
   ],
-  "latest": "2026-12-24"
+  "latest": "2026-12-25"
 }
