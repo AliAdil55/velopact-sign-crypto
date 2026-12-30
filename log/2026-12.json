@@ -480,6 +480,30 @@
         "updatedAt": 1798510253018,
         "confirmedAt": 1798510253018
       }
+    },
+    {
+      "day": "2026-12-29",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "Ncp2FGjtKvWjrAQtjZouP1ZlyOClb7lepVTNnTuG2XePd2695ToGx9hsqj0kAvhFDmR6x3RP9fV9tX2rzhMdDw",
+      "kid": "2026-12-a",
+      "closedAt": 1798588844945,
+      "signedAt": "2026-12-30T00:00:44.945Z",
+      "anchor": {
+        "day": "2026-12-29",
+        "digest": "1c8b485f7e174e541e7db22943ccaa9d2cd5057d5a6e1c517f91330cc20641a8",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 982228,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1798593052770,
+        "confirmedAt": 1798593052770
+      }
     }
   ]
 }
