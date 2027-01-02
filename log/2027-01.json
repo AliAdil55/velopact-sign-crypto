@@ -1,0 +1,29 @@
+{
+  "month": "2027-01",
+  "days": [
+    {
+      "day": "2027-01-01",
+      "count": 0,
+      "size": 0,
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prevRoot": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "9mMaCZp7BH1EnOyE1EqFTJ_y9Pv6_S8TjAIwjA76G7L0BS02Hs-FXVJv8f5goy-rmu5Ld94mgDa8YnPRBK19BQ",
+      "kid": "2026-12-a",
+      "closedAt": 1798848043886,
+      "signedAt": "2027-01-02T00:00:43.886Z",
+      "anchor": {
+        "day": "2027-01-01",
+        "digest": "b719ab67303ecfee8990e808178c6f52b69c9ed2d9717478695531eea8bab665",
+        "status": "confirmed",
+        "hasOts": true,
+        "btcHeight": 982685,
+        "calendars": [
+          "https://a.pool.opentimestamps.org",
+          "https://b.pool.opentimestamps.org"
+        ],
+        "updatedAt": 1798852251879,
+        "confirmedAt": 1798852251879
+      }
+    }
+  ]
+}
